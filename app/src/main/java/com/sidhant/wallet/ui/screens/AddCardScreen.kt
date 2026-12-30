@@ -713,7 +713,9 @@ private fun AddWalletForm(
             }
         )
 
-        ColorThemePicker(selectedColor = selectedColor, onSelect = { selectedColor = it })
+        if (!selectedColor.startsWith(com.sidhant.wallet.ui.components.FACE_PREFIX)) {
+            ColorThemePicker(selectedColor = selectedColor, onSelect = { selectedColor = it })
+        }
 
         OutlinedTextField(
             value = name,
