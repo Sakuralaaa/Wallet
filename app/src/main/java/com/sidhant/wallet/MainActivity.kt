@@ -266,6 +266,9 @@ class MainActivity : FragmentActivity() {
                                     ContainedLoadingIndicator()
                                 }
                             } else {
+                                androidx.compose.runtime.CompositionLocalProvider(
+                                    com.sidhant.wallet.ui.components.LocalCardCrypto provides readyDeps.first
+                                ) {
                                 MainAppContent(
                                     dbHelper = readyDeps.second,
                                     crypto = readyDeps.first,
@@ -316,6 +319,7 @@ class MainActivity : FragmentActivity() {
                                         prefs.edit().putBoolean("payment_cards_only", enabled).apply()
                                     }
                                 )
+                                }
                             }
                         }
                     }

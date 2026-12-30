@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -52,6 +54,47 @@ fun GlassCard(
     maskNumber: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
+    val face = remember(card.color) { cardFaceFor(card.color) }
+    val shape = RoundedCornerShape(28.dp)
+
+    if (card.color == PHOTO_FACE_KEY && !card.frontImagePath.isNullOrEmpty()) {
+        PhotoFaceCard(card = card, shape = shape, modifier = modifier, onClick = onClick)
+        return
+    }
+
+    if (face != null) {
+        val isLightFace = remember(face) {
+            androidx.core.graphics.ColorUtils.calculateLuminance(
+                android.graphics.Color.rgb(
+                    (face.background.red * 255).toInt(),
+                    (face.background.green * 255).toInt(),
+                    (face.background.blue * 255).toInt()
+                )
+            ) > 0.55
+        }
+        val faceBrush = remember(face) {
+            Brush.linearGradient(
+                listOf(
+                    shiftCardColor(face.background, hueDelta = 0f, lightDelta = 0.03f),
+                    face.background,
+                    shiftCardColor(face.background, hueDelta = 0f, lightDelta = -0.04f)
+                )
+            )
+        }
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .aspectRatio(1.586f)
+                .clip(shape)
+                .background(faceBrush)
+                .border(1.dp, cardSurfaceRimBorder(isLightFace), shape)
+                .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+        ) {
+            CardFrontContent(card = card, maskNumber = maskNumber, inkColor = face.ink, face = face)
+        }
+        return
+    }
+
     val (baseColor, isLightCard, rimBorder, gradient) = remember(card.color) {
         val base = resolveCardBaseColor(card.color)
         val isLight = androidx.core.graphics.ColorUtils.calculateLuminance(
@@ -64,7 +107,6 @@ fun GlassCard(
         CardStyleCache(base, isLight, cardSurfaceRimBorder(isLight), cardSurfaceGradient(base, isLight))
     }
     val inkColor = if (isLightCard) Color(0xFF09090B) else Color(0xFFFAFAFA)
-    val shape = RoundedCornerShape(28.dp)
 
     Box(
         modifier = modifier
@@ -81,7 +123,30 @@ fun GlassCard(
 }
 
 @Composable
-private fun CardFrontContent(card: WalletCard, maskNumber: Boolean, inkColor: Color) {
+fun CardFaceWordmark(face: CardFace, fontSize: Int = 22, showSubtitle: Boolean = true) {
+    Column {
+        Text(
+            text = face.wordmark,
+            color = face.wordmarkColor,
+            fontSize = fontSize.sp,
+            fontWeight = face.wordmarkWeight,
+            letterSpacing = (-0.4).sp,
+            maxLines = 1
+        )
+        if (showSubtitle && face.subtitle != null) {
+            Text(
+                text = face.subtitle,
+                color = face.ink.copy(alpha = 0.78f),
+                fontSize = (fontSize * 0.5f).sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun CardFrontContent(card: WalletCard, maskNumber: Boolean, inkColor: Color, face: CardFace? = null) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -93,21 +158,25 @@ private fun CardFrontContent(card: WalletCard, maskNumber: Boolean, inkColor: Co
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(inkColor.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Wifi,
-                    contentDescription = null,
-                    tint = inkColor.copy(alpha = 0.78f),
+            if (face != null) {
+                CardFaceWordmark(face = face)
+            } else {
+                Box(
                     modifier = Modifier
-                        .size(16.dp)
-                        .graphicsLayer { rotationZ = 90f }
-                )
+                        .size(30.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(inkColor.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Wifi,
+                        contentDescription = null,
+                        tint = inkColor.copy(alpha = 0.78f),
+                        modifier = Modifier
+                            .size(16.dp)
+                            .graphicsLayer { rotationZ = 90f }
+                    )
+                }
             }
 
             NetworkLogo(network = card.network, size = 38, tint = inkColor.copy(alpha = 0.90f))
@@ -245,7 +314,7 @@ private fun resolveCardBaseColor(colorCode: String?): Color {
     }
 }
 
-private fun shiftCardColor(base: Color, hueDelta: Float, lightDelta: Float): Color {
+internal fun shiftCardColor(base: Color, hueDelta: Float, lightDelta: Float): Color {
     val baseInt = android.graphics.Color.rgb(
         (base.red * 255).toInt(),
         (base.green * 255).toInt(),
@@ -336,4 +405,55 @@ fun getCardGradient(colorCode: String?): Brush {
     val hsl = FloatArray(3)
     androidx.core.graphics.ColorUtils.colorToHSL(baseInt, hsl)
     return cardSurfaceGradient(base, hsl[2] > 0.5f)
+}
+
+private val photoFaceCache = android.util.LruCache<String, android.graphics.Bitmap>(12)
+
+@Composable
+private fun PhotoFaceCard(
+    card: WalletCard,
+    shape: RoundedCornerShape,
+    modifier: Modifier,
+    onClick: (() -> Unit)?
+) {
+    val crypto = LocalCardCrypto.current
+    val path = card.frontImagePath.orEmpty()
+    var bitmap by androidx.compose.runtime.remember(path) {
+        androidx.compose.runtime.mutableStateOf(photoFaceCache.get(path))
+    }
+    androidx.compose.runtime.LaunchedEffect(path, crypto) {
+        if (bitmap == null && crypto != null && path.isNotEmpty()) {
+            bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                crypto.decryptFileToBytes(path)?.let { bytes ->
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    var sample = 1
+                    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1080) sample *= 2
+                    val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+                }
+            }?.also { photoFaceCache.put(path, it) }
+        }
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(1.586f)
+            .clip(shape)
+            .background(Color(0xFF161618))
+            .border(1.dp, cardSurfaceRimBorder(false), shape)
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+    ) {
+        val bmp = bitmap
+        if (bmp != null) {
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = card.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            CardFrontContent(card = card, maskNumber = true, inkColor = Color(0xFFFAFAFA))
+        }
+    }
 }

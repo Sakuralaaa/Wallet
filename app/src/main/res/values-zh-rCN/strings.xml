@@ -256,4 +256,6 @@
 
     <string name="badge_redeemed">已使用</string>
 
+    <string name="section_card_face">卡面</string>
+    <string name="card_face_photo">照片</string>
 </resources>

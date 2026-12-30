@@ -1,25 +1,18 @@
-## Wallet 
+## Wallet（自用魔改版）
 
-**Wallet** is a privacy-first, zero-knowledge card management application. It empowers you to store credit, debit, loyalty, and identity cards locally with military-grade encryption.
+基于 [sidhant947/Wallet](https://github.com/sidhant947/Wallet) 的自用分支，离线、本地加密的卡包。
 
----
+和上游的区别：
 
-## 📥 Download
+- 去掉了应用内的打赏入口、首页 GitHub 引流按钮和 FUNDING 配置。
+- 新增「卡面」：内置 30 多个常见品牌卡面（U 卡、跨境收款、海外数字银行、香港银行），填发卡机构时会自动匹配。
+- 可以把卡片正面照片设为卡面，默认关闭，需要在单张卡里手动选择「照片」。
+- 依旧不申请联网权限，卡面全部内置在应用里。
 
-Stay secure on your favorite platform. Secure Wallet is available on several privacy-respecting and official stores:
+卡面颜色为各品牌公开主色的近似，品牌名称和商标归各自所有者。
 
-<div align="center">
+APK 在 [Releases](https://github.com/Sakuralaaa/Wallet/releases) 下载。
 
-| **Play Store** | **IzzyOnDroid** | **F-Droid** |
-| :---: | :---: | :---: |
-| <a href="https://play.google.com/store/apps/details?id=com.sidhant.wallet"><img src="https://github.com/user-attachments/assets/5ff479ee-9c86-47fd-a583-2a4f8f10633e" height="60"></a> | <a href="https://apt.izzysoft.de/packages/com.sidhant.wallet"><img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroidButtonGreyBorder_nofont.png" height="60"></a> | <a href="https://f-droid.org/packages/com.sidhant.wallet"><img src="https://f-droid.org/badge/get-it-on.png" height="60"></a> |
+## License
 
-[**Download Latest APK**](https://github.com/sidhant947/Wallet/releases/latest)
-
-</div>
-
----
-
-## 📄 License
-
-This project is licensed under the terms of the **AGPL License**. See [LICENSE](LICENSE) for more details.
+AGPL-3.0，见 [LICENSE](LICENSE)。

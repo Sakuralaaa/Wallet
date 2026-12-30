@@ -22,8 +22,8 @@ android {
         applicationId = "com.sidhant.wallet"
         minSdk = 24
         targetSdk = 37
-        versionCode = 5000
-        versionName = "2.0.4"
+        versionCode = 5100
+        versionName = "2.1.0-s"
     }
 
     dependenciesInfo {
@@ -53,7 +53,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("release")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isShrinkResources = true
             optimization {
                 enable = true

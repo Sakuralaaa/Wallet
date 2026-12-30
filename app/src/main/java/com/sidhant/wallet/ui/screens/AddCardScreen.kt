@@ -187,6 +187,98 @@ private fun NoteTextField(
 }
 
 @Composable
+private fun CardFacePicker(
+    selectedColor: String,
+    hasFrontPhoto: Boolean,
+    onSelect: (String, com.sidhant.wallet.ui.components.CardFace?) -> Unit
+) {
+    Text(stringResource(R.string.section_card_face), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val faces = com.sidhant.wallet.ui.components.CardFaces
+    val tileW = 84.dp
+    val tileH = 53.dp
+    val tileShape = RoundedCornerShape(10.dp)
+    androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
+        rows = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(tileH * 2 + 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (hasFrontPhoto) {
+            item(key = "photo") {
+                val selected = selectedColor == com.sidhant.wallet.ui.components.PHOTO_FACE_KEY
+                Box(
+                    modifier = Modifier
+                        .size(tileW, tileH)
+                        .clip(tileShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .border(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            shape = tileShape
+                        )
+                        .clickable { onSelect(com.sidhant.wallet.ui.components.PHOTO_FACE_KEY, null) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = Icons.Default.Image,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.card_face_photo),
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+        items(faces.size, key = { faces[it].id }) { index ->
+            val face = faces[index]
+            val selected = selectedColor == face.storageKey
+            Box(
+                modifier = Modifier
+                    .size(tileW, tileH)
+                    .clip(tileShape)
+                    .background(face.background)
+                    .border(
+                        width = if (selected) 2.dp else 1.dp,
+                        color = if (selected) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.10f),
+                        shape = tileShape
+                    )
+                    .clickable { onSelect(face.storageKey, face) }
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                contentAlignment = Alignment.TopStart
+            ) {
+                Text(
+                    text = face.wordmark,
+                    color = face.wordmarkColor,
+                    fontSize = 11.sp,
+                    fontWeight = face.wordmarkWeight,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                if (selected) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        tint = face.ink,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(14.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ColorThemePicker(
     selectedColor: String,
     onSelect: (String) -> Unit
@@ -704,6 +796,15 @@ private fun AddWalletForm(
             maskNumber = false
         )
 
+        CardFacePicker(
+            selectedColor = selectedColor,
+            hasFrontPhoto = !frontImagePath.isNullOrEmpty(),
+            onSelect = { key, face ->
+                selectedColor = key
+                if (face != null && issuer.isBlank()) issuer = face.issuerName
+            }
+        )
+
         ColorThemePicker(selectedColor = selectedColor, onSelect = { selectedColor = it })
 
         OutlinedTextField(
@@ -784,9 +885,14 @@ private fun AddWalletForm(
 
             OutlinedTextField(
                 value = issuer,
-                onValueChange = { issuer = it },
+                onValueChange = {
+                    issuer = it
+                    if (!selectedColor.startsWith(com.sidhant.wallet.ui.components.FACE_PREFIX) || com.sidhant.wallet.ui.components.cardFaceFor(selectedColor) != null) {
+                        com.sidhant.wallet.ui.components.cardFaceForIssuer(it)?.let { face -> selectedColor = face.storageKey }
+                    }
+                },
                 label = { FieldLabel(stringResource(R.string.field_issuer)) },
-                placeholder = { Text("Chase") },
+                placeholder = { Text("Wise") },
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(16.dp),
                 singleLine = true

@@ -527,54 +527,6 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .clickable {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/sidhant947"))
-                        context.startActivity(intent)
-                    },
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.LocalCafe,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Text(
-                        text = stringResource(R.string.setting_buy_coffee),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                    )
-                }
-            }
-
             LiquidGlassSection(
                 title = stringResource(R.string.section_startup_layout),
                 icon = Icons.Default.RocketLaunch,
@@ -736,18 +688,6 @@ fun SettingsScreen(
                 isDark = isDark
             ) {
                 LiquidGlassTile(
-                    icon = Icons.Default.BugReport,
-                    title = stringResource(R.string.setting_report_error),
-                    subtitle = stringResource(R.string.setting_report_error_subtitle),
-                    onTap = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/sidhant947/Wallet/issues"))
-                        context.startActivity(intent)
-                    },
-                    isDark = isDark,
-                    index = 0,
-                    count = 2
-                )
-                LiquidGlassTile(
                     icon = Icons.Default.Sync,
                     title = stringResource(R.string.setting_retry_migration),
                     subtitle = stringResource(R.string.setting_retry_migration_subtitle),
@@ -768,8 +708,8 @@ fun SettingsScreen(
                         }
                     },
                     isDark = isDark,
-                    index = 1,
-                    count = 2
+                    index = 0,
+                    count = 1
                 )
             }
 
