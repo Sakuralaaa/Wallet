@@ -323,6 +323,7 @@
     <string name="pass_val_special_offer" translatable="false">Special Offer</string>
     <string name="pass_val_limited_time" translatable="false">Limited time</string>
     <string name="pass_val_wallet_pass" translatable="false">Wallet Pass</string>
-    <string name="section_card_face">CARD FACE</string>
+    <string name="section_card_face">Card art</string>
     <string name="card_face_photo">Photo</string>
+    <string name="card_face_none">Plain colour</string>
 </resources>
