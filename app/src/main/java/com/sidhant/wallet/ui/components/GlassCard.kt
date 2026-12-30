@@ -63,34 +63,22 @@ fun GlassCard(
     }
 
     if (face != null) {
-        val isLightFace = remember(face) {
-            androidx.core.graphics.ColorUtils.calculateLuminance(
-                android.graphics.Color.rgb(
-                    (face.background.red * 255).toInt(),
-                    (face.background.green * 255).toInt(),
-                    (face.background.blue * 255).toInt()
-                )
-            ) > 0.55
-        }
-        val faceBrush = remember(face) {
-            Brush.linearGradient(
-                listOf(
-                    shiftCardColor(face.background, hueDelta = 0f, lightDelta = 0.03f),
-                    face.background,
-                    shiftCardColor(face.background, hueDelta = 0f, lightDelta = -0.04f)
-                )
-            )
-        }
         Box(
             modifier = modifier
                 .fillMaxWidth()
                 .aspectRatio(1.586f)
                 .clip(shape)
-                .background(faceBrush)
-                .border(1.dp, cardSurfaceRimBorder(isLightFace), shape)
+                .background(Color(0xFF161618))
+                .border(1.dp, cardSurfaceRimBorder(face.lightArt), shape)
                 .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
         ) {
-            CardFrontContent(card = card, maskNumber = maskNumber, inkColor = face.ink, face = face)
+            Image(
+                painter = painterResource(id = face.imageRes),
+                contentDescription = face.label,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            CardArtOverlay(card = card, maskNumber = maskNumber, lightArt = face.lightArt)
         }
         return
     }
@@ -122,31 +110,77 @@ fun GlassCard(
     }
 }
 
+/** Number, name and expiry laid over card art, kept to the left so printed logos stay visible. */
 @Composable
-fun CardFaceWordmark(face: CardFace, fontSize: Int = 22, showSubtitle: Boolean = true) {
-    Column {
-        Text(
-            text = face.wordmark,
-            color = face.wordmarkColor,
-            fontSize = fontSize.sp,
-            fontWeight = face.wordmarkWeight,
-            letterSpacing = (-0.4).sp,
-            maxLines = 1
-        )
-        if (showSubtitle && face.subtitle != null) {
+private fun CardArtOverlay(card: WalletCard, maskNumber: Boolean, lightArt: Boolean) {
+    val ink = if (lightArt) Color(0xFF111114) else Color(0xFFFAFAFA)
+    val shadow = androidx.compose.ui.graphics.Shadow(
+        color = if (lightArt) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f),
+        offset = Offset(0f, 1f),
+        blurRadius = 6f
+    )
+    val digits = card.number.filter { it.isDigit() || it == '•' }
+    val groups = if (maskNumber) {
+        val d = card.number.filter { it.isDigit() }
+        if (d.length >= 4) listOf("••••", d.takeLast(4)) else digits.chunked(4)
+    } else {
+        digits.chunked(4)
+    }
+    val mono = androidx.compose.ui.text.TextStyle(
+        fontFeatureSettings = "tnum",
+        shadow = shadow
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 22.dp, end = 22.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (group in groups) {
+                Text(
+                    text = group,
+                    color = ink,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 1.2.sp,
+                    maxLines = 1,
+                    style = mono
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(0.62f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = face.subtitle,
-                color = face.ink.copy(alpha = 0.78f),
-                fontSize = (fontSize * 0.5f).sp,
+                text = card.name,
+                color = ink.copy(alpha = 0.92f),
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = androidx.compose.ui.text.TextStyle(shadow = shadow),
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Spacer(modifier = Modifier.width(14.dp))
+            Text(
+                text = formatExpiryDate(card.expiry),
+                color = ink.copy(alpha = 0.85f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                style = mono
             )
         }
     }
 }
 
 @Composable
-private fun CardFrontContent(card: WalletCard, maskNumber: Boolean, inkColor: Color, face: CardFace? = null) {
+private fun CardFrontContent(card: WalletCard, maskNumber: Boolean, inkColor: Color) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -158,25 +192,21 @@ private fun CardFrontContent(card: WalletCard, maskNumber: Boolean, inkColor: Co
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (face != null) {
-                CardFaceWordmark(face = face)
-            } else {
-                Box(
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(inkColor.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Wifi,
+                    contentDescription = null,
+                    tint = inkColor.copy(alpha = 0.78f),
                     modifier = Modifier
-                        .size(30.dp)
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .background(inkColor.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Wifi,
-                        contentDescription = null,
-                        tint = inkColor.copy(alpha = 0.78f),
-                        modifier = Modifier
-                            .size(16.dp)
-                            .graphicsLayer { rotationZ = 90f }
-                    )
-                }
+                        .size(16.dp)
+                        .graphicsLayer { rotationZ = 90f }
+                )
             }
 
             NetworkLogo(network = card.network, size = 38, tint = inkColor.copy(alpha = 0.90f))

@@ -245,33 +245,35 @@ private fun CardFacePicker(
                 modifier = Modifier
                     .size(tileW, tileH)
                     .clip(tileShape)
-                    .background(face.background)
                     .border(
-                        width = if (selected) 2.dp else 1.dp,
-                        color = if (selected) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.10f),
+                        width = if (selected) 2.5.dp else 1.dp,
+                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                         shape = tileShape
                     )
                     .clickable { onSelect(face.storageKey, face) }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                contentAlignment = Alignment.TopStart
             ) {
-                Text(
-                    text = face.wordmark,
-                    color = face.wordmarkColor,
-                    fontSize = 11.sp,
-                    fontWeight = face.wordmarkWeight,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(id = face.imageRes),
+                    contentDescription = face.label,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
                 if (selected) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = face.ink,
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(14.dp)
-                    )
+                            .align(Alignment.Center)
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
                 }
             }
         }
